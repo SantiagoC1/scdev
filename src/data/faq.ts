@@ -10,9 +10,10 @@ const plazos = SERVICIOS.map((s) => `${s.nombre}: ${s.tiempo}`).join('. ')
 
 // Mismo contenido que la tabla de mantenimiento (data/mantenimiento.ts), en forma acumulativa.
 const MANTENIMIENTO =
-  'Básico: hosting y SSL activos, actualizaciones de seguridad y soporte por WhatsApp. ' +
-  'Estándar: todo lo del Básico, más 2 cambios de contenido por mes, reporte mensual de analytics y backup mensual. ' +
-  'Pro: todo lo del Estándar, más cambios de contenido ilimitados, prioridad en soporte y auditoría SEO trimestral.'
+  'Básico: hosting y SSL, actualizaciones de seguridad, soporte por WhatsApp y 1 hora de cambios por mes. ' +
+  'Estándar: todo lo del Básico, más 2 horas de cambios por mes, reporte mensual de analytics y backup semanal. ' +
+  'Pro: todo lo del Estándar, más 6 horas de cambios por mes, prioridad en soporte y auditoría SEO trimestral. ' +
+  'Las horas incluidas no se acumulan de un mes al otro.'
 
 export const FAQ: { pregunta: string; respuesta: string }[] = [
   {

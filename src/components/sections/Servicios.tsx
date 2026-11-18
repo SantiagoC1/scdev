@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Globe, Rocket, Building2, Settings, Bot } from 'lucide-react'
+import { ChevronRight, Globe, Rocket, Building2, Settings, Bot, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { SERVICIOS } from '../../data/servicios'
 import type { Servicio } from '../../data/servicios'
-import { PRICE_MAP, MANT_MAP } from '../../data/precios'
+import { PRICE_MAP, MANT_MAP, HORA_EXTRA_KEY } from '../../data/precios'
 import { track } from '../../utils/track'
-import { PLANES, BENEFICIOS } from '../../data/mantenimiento'
+import { PLANES, BENEFICIOS, notasMantenimiento } from '../../data/mantenimiento'
 import PlanesMantenimientoMovil from '../ui/PlanesMantenimientoMovil'
 import { useConfig } from '../../context/ConfigContext'
 import { formatPrice, buildWALink } from '../../hooks/useSheetConfig'
 
-const ICONOS: Record<string, LucideIcon> = { Globe, Rocket, Building2, Settings, Bot }
+const ICONOS: Record<string, LucideIcon> = { Globe, Rocket, Building2, Settings, Bot, RefreshCw }
 
 function useDesde(s: Servicio) {
   const config = useConfig()
-  const keys = PRICE_MAP[s.id]
-  return keys ? formatPrice(config[keys.min]) : s.precio
+  const clave = PRICE_MAP[s.id]
+  return clave ? formatPrice(config[clave]) : s.precio
 }
 
 const focoBoton = 'bg-[var(--s-btn)] text-white hover:bg-[var(--s-btn-hover)] transition-colors duration-200'
@@ -118,9 +118,10 @@ function TablaMantenimiento() {
                     p.destacado ? 'border-[var(--s-accent)]' : 'border-transparent'
                   }`}
                 >
+                  {p.destacado && <span className="block text-xs font-semibold text-[var(--s-price)] mb-1">Recomendado</span>}
                   <span className="block font-bold font-[family-name:var(--font-display)] text-base">{p.nombre}</span>
                   <span className="block text-xs text-[var(--s-muted)] mb-2">{p.para}</span>
-                  <span className="block font-bold text-[var(--s-price)]">{formatPrice(config[k.min])} – {formatPrice(config[k.max])}</span>
+                  <span className="block font-bold text-[var(--s-price)]">{formatPrice(config[k.min])} a {formatPrice(config[k.max])}</span>
                   <span className="block text-xs text-[var(--s-muted)]">por mes</span>
                 </th>
               )
@@ -144,9 +145,9 @@ function TablaMantenimiento() {
                     }`}
                   >
                     {v === true ? (
-                      <><span aria-hidden="true" className="text-[var(--s-price)] font-bold">✓</span><span className="sr-only">Incluido</span></>
+                      <><span aria-hidden="true" className="text-[var(--s-price)] font-bold">✓</span><span className="sr-only">Incluye</span></>
                     ) : v === false ? (
-                      <><span aria-hidden="true" className="text-[var(--s-muted)]">—</span><span className="sr-only">No incluido</span></>
+                      <><span aria-hidden="true" className="text-[var(--s-muted)]">—</span><span className="sr-only">No incluye</span></>
                     ) : (
                       <span>{v}</span>
                     )}
@@ -195,6 +196,9 @@ export default function Servicios() {
           </div>
           <div className="md:hidden">
             <PlanesMantenimientoMovil />
+          </div>
+          <div className="mt-6 max-w-2xl space-y-1 text-sm text-[var(--s-muted)]">
+            {notasMantenimiento(formatPrice(config[HORA_EXTRA_KEY])).map((n) => <p key={n}>{n}</p>)}
           </div>
           <div className="mt-8 hidden md:block">
             <a

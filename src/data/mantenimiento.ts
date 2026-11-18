@@ -1,34 +1,31 @@
-export const PLANES: { id: string; nombre: string; para: string; destacado?: boolean; descripcion?: string }[] = [
-  { id: 'basico', nombre: 'Básico', para: 'Para sitios simples' },
-  // `para` ("Recomendado") es el rótulo de la tabla de escritorio. `descripcion` la usa solo la vista de celular, que
-  // muestra "Recomendado" como etiqueta aparte. Sale de los beneficios del plan (ver BENEFICIOS).
-  {
-    id: 'estandar',
-    nombre: 'Estándar',
-    para: 'Recomendado',
-    destacado: true,
-    descripcion: 'Para sitios que se actualizan seguido: 2 cambios de contenido por mes, reporte de analytics y backup.',
-  },
-  { id: 'pro', nombre: 'Pro', para: 'Para negocios activos' },
+export const PLANES: { id: string; nombre: string; para: string; destacado?: boolean }[] = [
+  { id: 'basico', nombre: 'Básico', para: 'Sitios simples' },
+  { id: 'estandar', nombre: 'Estándar', para: 'Negocios con sitio activo', destacado: true },
+  { id: 'pro', nombre: 'Pro', para: 'Negocios que lo usan todos los días' },
 ]
 
 // true = incluido, false = no incluido, string = valor puntual. Un valor por plan, en el orden de PLANES.
-export const BENEFICIOS: { texto: string; valores: (boolean | string)[] }[] = [
-  { texto: 'Hosting y SSL activos', valores: [true, true, true] },
+// `frase` es la forma en que se lee un valor puntual en una lista (vista de celular y Punto); `{v}` es el valor.
+export const BENEFICIOS: { texto: string; valores: (boolean | string)[]; frase?: string }[] = [
+  { texto: 'Hosting y SSL', valores: [true, true, true] },
   { texto: 'Actualizaciones de seguridad', valores: [true, true, true] },
   { texto: 'Soporte por WhatsApp', valores: [true, true, true] },
-  { texto: 'Cambios de contenido', valores: [false, '2 por mes', 'Ilimitados'] },
+  { texto: 'Horas de cambios por mes', valores: ['1 hora', '2 horas', '6 horas'], frase: '{v} de cambios por mes' },
   { texto: 'Reporte mensual de analytics', valores: [false, true, true] },
-  { texto: 'Backup mensual', valores: [false, true, true] },
+  { texto: 'Backup semanal', valores: [false, true, true] },
   { texto: 'Prioridad en soporte', valores: [false, false, true] },
   { texto: 'Auditoría SEO trimestral', valores: [false, false, true] },
 ]
 
-/**
- * Un beneficio no booleano como frase, para la presentación en celular: "Cambios de contenido" + "2 por mes" da
- * "2 cambios de contenido por mes" y + "Ilimitados" da "Cambios de contenido ilimitados". Sale de los mismos datos de arriba.
- */
-export function fraseBeneficio(texto: string, valor: string): string {
-  const conNumero = valor.match(/^(\d+)\s+(.*)$/)
-  return conNumero ? `${conNumero[1]} ${texto.toLowerCase()} ${conNumero[2]}` : `${texto} ${valor.toLowerCase()}`
+/** Un beneficio con valor puntual como frase: "2 horas de cambios por mes". Sale de los mismos datos de arriba. */
+export function fraseBeneficio(b: { texto: string; frase?: string }, valor: string): string {
+  return b.frase ? b.frase.replace('{v}', valor) : `${b.texto}: ${valor}`
+}
+
+/** Notas al pie del mantenimiento. `horaExtra` ya viene formateado ("$25.000"), de la config. */
+export function notasMantenimiento(horaExtra: string): string[] {
+  return [
+    `Las horas incluidas no se acumulan de un mes al otro. Las horas adicionales se cotizan a ${horaExtra} y se avisan antes de hacerlas.`,
+    'En sistemas a medida, la infraestructura se informa como un ítem aparte.',
+  ]
 }
