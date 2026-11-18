@@ -1,0 +1,19 @@
+# SCdev
+
+> SCdev es una agencia de desarrollo web de La Plata, Buenos Aires, Argentina. Hace sitios web, sistemas a medida y automatización con WhatsApp e IA para profesionales, comercios y empresas de todo el país. Los precios "desde" están publicados en cada página de servicio.
+
+## Servicios
+
+{{servicios}}
+
+## Más información
+
+- [Inicio](https://scdev.com.ar/): servicios, forma de trabajo, trabajos realizados y preguntas frecuentes.
+- [Nosotros](https://scdev.com.ar/nosotros): el equipo y cómo trabajamos.
+
+## Contacto
+
+- Web: https://scdev.com.ar
+- Email: scdev.ok@gmail.com
+- Instagram: https://www.instagram.com/scdev.ar/
+- Ubicación: La Plata, Buenos Aires, Argentina

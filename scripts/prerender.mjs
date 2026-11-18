@@ -17,7 +17,7 @@ for (const f of ['.env.local', '.env']) {
   try { process.loadEnvFile(path.join(raiz, f)) } catch { /* no existe */ }
 }
 
-const { render, RUTAS, RUTA_404, CONFIG_FALLBACK } = await import(pathToFileURL(path.join(raiz, 'dist-ssr/entry-server.js')).href)
+const { render, RUTAS, RUTA_404, CONFIG_FALLBACK, SERVICIOS, PRICE_MAP, PLAN_MAP, formatPrice } = await import(pathToFileURL(path.join(raiz, 'dist-ssr/entry-server.js')).href)
 
 async function cargarConfig() {
   const url = process.env.VITE_APPS_SCRIPT_URL
@@ -95,6 +95,19 @@ escribir(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
 )
 console.log(`✓ sitemap.xml (${RUTAS.length} rutas, lastmod ${hoy})`)
+
+// llms.txt: la plantilla (scripts/plantillas/llms.txt) con la lista de servicios armada desde servicios.ts y la misma config
+// (Sheet o respaldo) que los precios del sitio. Así los "desde" no quedan escritos a mano.
+const lineaServicio = (s) => {
+  const clave = PRICE_MAP[s.id]
+  const desde = clave ? ` Desde ${formatPrice(config[clave])}.` : ''
+  const clavePlan = PLAN_MAP[s.id]
+  const plan = s.plan && clavePlan ? ' ' + s.plan.texto.replace('{precio}', formatPrice(config[clavePlan])) : ''
+  return `- [${s.nombre}](${SITE_URL}${s.slug}): ${s.descripcion}${desde}${plan}`
+}
+const llms = fs.readFileSync(path.join(raiz, 'scripts/plantillas/llms.txt'), 'utf8').replace('{{servicios}}', SERVICIOS.map(lineaServicio).join('\n'))
+escribir(path.join(dist, 'llms.txt'), llms)
+console.log(`✓ llms.txt (${SERVICIOS.length} servicios con precios de la config)`)
 
 // Verificación: cada ruta válida tiene HTML con su <h1> y está en el sitemap.
 const faltan = RUTAS.filter((r) => {
