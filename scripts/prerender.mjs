@@ -107,6 +107,11 @@ const lineaServicio = (s) => {
 }
 const llms = fs.readFileSync(path.join(raiz, 'scripts/plantillas/llms.txt'), 'utf8').replace('{{servicios}}', SERVICIOS.map(lineaServicio).join('\n'))
 escribir(path.join(dist, 'llms.txt'), llms)
+// Chequeo del build: llms.txt no puede quedar vacío, con la plantilla sin reemplazar ni sin los precios de cada servicio.
+const sinPrecio = SERVICIOS.filter((s) => PRICE_MAP[s.id] && !llms.split('\n').some((l) => l.includes(`${s.slug})`) && /Desde \$\d/.test(l)))
+if (llms.trim().length < 200 || llms.includes('{{') || sinPrecio.length) {
+  throw new Error(`llms.txt inválido (vacío, con plantilla sin reemplazar o sin precios${sinPrecio.length ? ': ' + sinPrecio.map((s) => s.id).join(', ') : ''})`)
+}
 console.log(`✓ llms.txt (${SERVICIOS.length} servicios con precios de la config)`)
 
 // Verificación: cada ruta válida tiene HTML con su <h1> y está en el sitemap.
