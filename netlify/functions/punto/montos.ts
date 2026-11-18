@@ -1,16 +1,15 @@
-import { PRICE_MAP, MANT_MAP, HORA_EXTRA_KEY } from '../../../src/data/precios.ts'
+import { PRICE_MAP, PLAN_MAP, MANT_MAP, HORA_EXTRA_KEY } from '../../../src/data/precios.ts'
 
 /**
  * Defensa de precios: Punto solo puede nombrar montos que existen en la lista vigente (los "desde" de los servicios,
- * el mínimo y el máximo de cada plan de mantenimiento y la hora adicional; salen de la config en vivo o del respaldo).
- * El plan de hosting de Presencia ($30.000) NO está en la lista hasta que se confirme (ver TODO(santi) en servicios.ts).
+ * el mínimo y el máximo de cada plan de mantenimiento, el Plan Presencia y la hora adicional; salen de la config en vivo o del respaldo).
  */
 
 /** Lo que ve la persona cuando se bloquea una respuesta. La etiqueta [WHATSAPP] se convierte en el botón. */
 export const RESPUESTA_SEGURA = 'Eso lo define el equipo. ¿Querés seguir por WhatsApp?\n[WHATSAPP]'
 
 export function montosVigentes(precios: Record<string, string>): Set<number> {
-  const claves: string[] = [...Object.values(PRICE_MAP), HORA_EXTRA_KEY, ...Object.values(MANT_MAP).flatMap((k) => [k.min, k.max])]
+  const claves: string[] = [...Object.values(PRICE_MAP), ...Object.values(PLAN_MAP), HORA_EXTRA_KEY, ...Object.values(MANT_MAP).flatMap((k) => [k.min, k.max])]
   const montos = new Set<number>()
   for (const c of claves) {
     const n = Number(String(precios[c] ?? '').replace(/\D/g, ''))

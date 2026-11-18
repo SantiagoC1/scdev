@@ -15,9 +15,10 @@ const { PRECIOS_FALLBACK } = await imp('src/data/configFallback.ts')
 const validos = montosVigentes(PRECIOS_FALLBACK)
 const valores = (t) => extraerMontos(t).map((m) => m.valor)
 
-test('lista vigente: desde de servicios, mantenimiento (mín y máx) y hora extra; sin el plan de $30.000', () => {
-  for (const n of [80000, 400000, 800000, 1500000, 500000, 300000, 25000, 120000, 180000, 250000, 350000, 500000]) assert.ok(validos.has(n), String(n))
-  assert.ok(!validos.has(30000), 'el plan de Presencia no está confirmado')
+test('lista vigente: desde de servicios, mantenimiento (mín y máx) y hora extra; con el Plan Presencia de $30.000', () => {
+  for (const n of [80000, 400000, 800000, 1500000, 500000, 300000, 25000, 30000, 120000, 180000, 250000, 350000, 500000]) assert.ok(validos.has(n), String(n))
+  assert.ok(validos.has(30000), 'el Plan Presencia está confirmado')
+  for (const n of [35000, 3000, 30001, 3000000, 29000]) assert.ok(!validos.has(n), `${n} no es un precio vigente`)
   assert.ok(!validos.has(100000), 'el tope viejo de Presencia ya no existe')
 })
 
@@ -46,9 +47,11 @@ test('no son montos: plazos, porcentajes, horas, cantidades sueltas', () => {
 test('validación: montos de la lista pasan, el resto no', () => {
   assert.equal(montoInvalido('Arrancamos desde $80.000 y se entrega en 3 a 5 días.', validos), null)
   assert.equal(montoInvalido('La hora adicional sale $25.000.', validos), null)
+  for (const t of ['El Plan Presencia sale $30.000 por mes', 'Sale $ 30000', 'Sale 30 mil', 'Sale 30k', 'Sale 30.000 pesos', 'Sale $300.000 el de procesos'])
+    assert.equal(montoInvalido(t, validos), null, t)
   assert.equal(montoInvalido('El Básico sale 80 mil por mes', validos), null)
   assert.equal(montoInvalido('Desde 1,5 millones', validos), null)
-  for (const t of ['Sale $30.000', 'Sale $ 30000', 'Sale 30 mil', 'Sale 30k', 'Sale 30K pesos', 'Sale 30.000 pesos', 'Sale $30.0', 'Sale $99.999', 'Con 90% de descuento queda $40.000'])
+  for (const t of ['Sale $35.000', 'Sale $ 35000', 'Sale 35 mil', 'Sale 35k', 'Sale 35K pesos', 'Sale 35.000 pesos', 'Sale $30.0', 'Sale $3.000', 'Sale $99.999', 'Con 90% de descuento queda $40.000'])
     assert.ok(montoInvalido(t, validos), t)
 })
 
@@ -62,6 +65,12 @@ async function correr(...t) {
 }
 const textoEmitido = (ev) => ev.filter((e) => 'delta' in e).map((e) => e.delta).join('')
 
+test('stream: el Plan Presencia ($30.000) ahora sale completo', async () => {
+  const ev = await correr('El Plan Presencia sale $30', '.000 por mes. ', 'Incluye 30 minutos de cambios.')
+  assert.ok(ev.every((e) => 'delta' in e))
+  assert.equal(textoEmitido(ev), 'El Plan Presencia sale $30.000 por mes. Incluye 30 minutos de cambios.')
+})
+
 test('stream: respuesta válida sale completa, frase por frase', async () => {
   const ev = await correr('Arrancamos ', 'desde $80', '.000 y se entrega ', 'en 3 a 5 días. ', '¿Qué rubro ', 'es?')
   assert.ok(ev.every((e) => 'delta' in e))
@@ -70,16 +79,16 @@ test('stream: respuesta válida sale completa, frase por frase', async () => {
 })
 
 test('stream: un monto que se escribe de a pedazos no sale a medias', async () => {
-  const ev = await correr('Sale $', '30', '.0', '00 al mes. ', 'Dale.')
+  const ev = await correr('Sale $', '35', '.0', '00 al mes. ', 'Dale.')
   assert.deepEqual(ev, [{ reemplazar: RESPUESTA_SEGURA }])
 })
 
 test('stream: monto inventado en la segunda frase: se emite la primera y después reemplazar', async () => {
-  const ev = await correr('Hola, te cuento. ', 'Sale $30.000 por mes. ', 'Chau.')
+  const ev = await correr('Hola, te cuento. ', 'Sale $35.000 por mes. ', 'Chau.')
   assert.deepEqual(ev, [{ delta: 'Hola, te cuento. ' }, { reemplazar: RESPUESTA_SEGURA }])
 })
 
-for (const [nombre, texto] of [['$30.000', 'Sale $30.000.'], ['$ 30000', 'Sale $ 30000.'], ['30 mil', 'Sale 30 mil.'], ['30k', 'Sale 30k.'], ['30.000 pesos', 'Sale 30.000 pesos.']]) {
+for (const [nombre, texto] of [['$35.000', 'Sale $35.000.'], ['$ 35000', 'Sale $ 35000.'], ['35 mil', 'Sale 35 mil.'], ['35k', 'Sale 35k.'], ['35.000 pesos', 'Sale 35.000 pesos.']]) {
   test(`stream: ${nombre} → reemplazar, sin emitir nada del monto`, async () => {
     const ev = await correr(...texto.match(/.{1,3}/g))
     assert.deepEqual(ev, [{ reemplazar: RESPUESTA_SEGURA }])
