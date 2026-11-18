@@ -24,8 +24,8 @@ export const RESPUESTAS_RAPIDAS: RespuestaRapida[] = [
     boton: '¿Cuánto sale?',
     respuesta: (config) => {
       const lista = SERVICIOS.map((s) => {
-        const keys = PRICE_MAP[s.id]
-        const desde = keys ? formatPrice(config[keys.min]) : s.precio
+        const clave = PRICE_MAP[s.id]
+        const desde = clave ? formatPrice(config[clave]) : s.precio
         return `• ${s.nombre}: desde ${desde} (${s.tiempo})`
       }).join('\n')
       return `Estos son los precios de referencia:\n${lista}\nEl valor final depende de lo que necesite tu negocio. Eso lo confirma el equipo.`

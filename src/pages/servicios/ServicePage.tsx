@@ -14,7 +14,7 @@ import { useConfig } from '../../context/ConfigContext'
 import { formatPrice, buildWALink } from '../../hooks/useSheetConfig'
 import { useModal } from '../../context/ModalContext'
 import PageMeta from '../../components/ui/PageMeta'
-import { PRICE_MAP } from '../../data/precios'
+import { PRICE_MAP, PLAN_MAP } from '../../data/precios'
 import { SITE_URL } from '../../constants'
 import { track } from '../../utils/track'
 const INCLUDE_ICON_MAP: Record<string, LucideIcon> = {
@@ -31,10 +31,10 @@ interface Props {
 export default function ServicePage({ servicio }: Props) {
   const config = useConfig()
   const { openContact } = useModal()
-  const keys = PRICE_MAP[servicio.id]
-  const precio = keys
-    ? `${formatPrice(config[keys.min])} – ${formatPrice(config[keys.max])}`
-    : servicio.precio
+  const clave = PRICE_MAP[servicio.id]
+  const precio = `Desde ${clave ? formatPrice(config[clave]) : servicio.precio}`
+  const clavePlan = PLAN_MAP[servicio.id]
+  const textoPlan = servicio.plan && clavePlan ? servicio.plan.texto.replace('{precio}', formatPrice(config[clavePlan])) : null
   const waLink = buildWALink(config.whatsapp_number, servicio.waText)
 
   useEffect(() => {
@@ -42,9 +42,9 @@ export default function ServicePage({ servicio }: Props) {
   }, [])
 
   const url = `${SITE_URL}${servicio.slug}`
-  const minimo = keys ? config[keys.min].replace(/\D/g, '') : ''
-  const maximo = keys ? config[keys.max].replace(/\D/g, '') : ''
-  const descripcion = `${servicio.nombre} en La Plata y toda Argentina. ${servicio.descripcion.replace(/\.$/, '')}. Entrega en ${servicio.tiempo}.`
+  const minimo = clave ? config[clave].replace(/\D/g, '') : ''
+  const sinPlazo = !/\d/.test(servicio.tiempo) || servicio.descripcion.includes(servicio.tiempo)
+  const descripcion = `${servicio.nombre} en La Plata y toda Argentina. ${servicio.descripcion.replace(/\.$/, '')}.${sinPlazo ? '' : ` Entrega en ${servicio.tiempo}.`}`
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -62,7 +62,7 @@ export default function ServicePage({ servicio }: Props) {
             '@type': 'Offer',
             priceCurrency: 'ARS',
             price: minimo,
-            priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'ARS', minPrice: minimo, ...(maximo && { maxPrice: maximo }) },
+            priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'ARS', minPrice: minimo },
             url,
           },
         }),
@@ -130,6 +130,7 @@ export default function ServicePage({ servicio }: Props) {
                 <span className="text-2xl font-bold text-accent-text">{precio}</span>
                 <span className="text-white/60 text-sm">{servicio.precioTipo}</span>
               </div>
+              {textoPlan && <p className="text-white/70 mb-8 -mt-4">{textoPlan}</p>}
 
               <div className="flex flex-col sm:flex-row gap-3">
                 <a

@@ -7,7 +7,8 @@ const PALABRAS: Record<string, RegExp> = {
   'landing-page-profesional': /landing/gi,
   'sitio-web-corporativo': /corporativ/gi,
   'sistema-a-medida': /sistema|plataforma/gi,
-  'automatizacion-whatsapp': /automatiz|bot de whatsapp|\bbot\b/gi,
+  'automatizacion-whatsapp': /bot de whatsapp|\bbot\b/gi,
+  'automatizacion-de-procesos': /automatizaci[oó]n de procesos|reportes autom/gi,
 }
 
 /**
