@@ -10,8 +10,8 @@ export interface Servicio {
   tiempo: string
   para: string
   badge?: { texto: string; tipo: 'entrada' | 'popular' }
-  /** Plan mensual opcional que se muestra solo en la página del servicio. `{precio}` se reemplaza por el valor de la config (PLAN_MAP). */
-  plan?: { texto: string }
+  /** Plan mensual propio del servicio: se muestra solo en su página (no en la tabla general de mantenimiento). `{precio}` sale de la config (PLAN_MAP). */
+  plan?: { nombre: string; resumen: string; alcance: string; incluye: string[] }
   waText: string
   incluye: { iconName: string; titulo: string; desc: string }[]
   paraQuien: string[]
@@ -28,9 +28,12 @@ export const SERVICIOS: Servicio[] = [
     iconName: 'Globe',
     nombre: 'Presencia Web Esencial',
     descripcion: 'Para gasistas, electricistas, dentistas y peluquerías. El primer paso online, listo en 3 a 5 días.',
-    // TODO(santi): confirmar qué incluye el plan de hosting y cambios. Propuesta: hosting, SSL, soporte por WhatsApp y 30 minutos de cambios.
-    // Hasta que lo confirmes, la página solo muestra el "desde" del plan (no el detalle) y Punto no lo menciona.
-    plan: { texto: 'Con plan de hosting y cambios desde {precio} por mes.' },
+    plan: {
+      nombre: 'Plan Presencia',
+      resumen: 'Plan Presencia: {precio} por mes, con hosting y 30 minutos de cambios.',
+      alcance: 'Solo para sitios Presencia Web Esencial.',
+      incluye: ['Hosting y SSL', 'Soporte por WhatsApp', '30 minutos de cambios por mes'],
+    },
     precio: '$80.000',
     precioTipo: 'proyecto cerrado',
     beneficios: ['Diseño personalizado', 'Formulario de contacto', 'Botón de WhatsApp', 'Lista para aparecer en Google', 'Publicada sin trámites técnicos'],
@@ -75,7 +78,7 @@ export const SERVICIOS: Servicio[] = [
       { pregunta: '¿Necesito dominio propio?', respuesta: 'No es obligatorio para empezar. Podemos publicar en un subdominio gratuito. Si querés tu propio .com.ar, lo gestionamos nosotros.' },
       { pregunta: '¿Cuánto tarda realmente?', respuesta: '3 a 5 días hábiles desde que tenemos los textos y fotos de tu parte. El mayor cuello de botella suele ser esperar el contenido del cliente.' },
       { pregunta: '¿Me van a encontrar en Google?', respuesta: 'Incluimos SEO básico (meta tags, título, descripción). Para posicionarte en los primeros resultados de Google lleva tiempo y trabajo de contenido, pero el sitio queda correctamente indexado desde el día 1.' },
-      { pregunta: '¿Qué pasa si quiero cambios después?', respuesta: 'El precio incluye 1 ronda de revisiones durante el proyecto. Cambios posteriores se cotizan aparte o podés contratar el plan de Mantenimiento Mensual.' },
+      { pregunta: '¿Qué pasa si quiero cambios después?', respuesta: 'El precio incluye 1 ronda de revisiones durante el proyecto. Después podés contratar el Plan Presencia, que incluye 30 minutos de cambios por mes. Los cambios más grandes se cotizan aparte.' },
     ],
   },
   {

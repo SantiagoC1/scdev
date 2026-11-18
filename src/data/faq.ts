@@ -25,7 +25,11 @@ export const FAQ: { pregunta: string; respuesta: string }[] = [
     respuesta: `${CONDICION_PAGO[0].toUpperCase()}${CONDICION_PAGO.slice(1)}. En la reunión inicial te damos un precio fijo antes de arrancar.`,
   },
   { pregunta: '¿Necesito dominio?', respuesta: faqEsencial('dominio') },
-  { pregunta: '¿Puedo pedir cambios después?', respuesta: faqEsencial('cambios después') },
+  {
+    pregunta: '¿Puedo pedir cambios después?',
+    respuesta:
+      'Sí. Cada servicio incluye rondas de revisión durante el proyecto. Después, para cambios continuos, están los planes de mantenimiento mensual y, para sitios Presencia Web Esencial, el Plan Presencia. Los cambios más grandes se cotizan aparte.',
+  },
   {
     pregunta: '¿Trabajan con clientes de todo el país?',
     respuesta: 'Sí. Estamos en La Plata y trabajamos con negocios de toda Argentina.',

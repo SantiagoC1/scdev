@@ -102,7 +102,7 @@ const lineaServicio = (s) => {
   const clave = PRICE_MAP[s.id]
   const desde = clave ? ` Desde ${formatPrice(config[clave])}.` : ''
   const clavePlan = PLAN_MAP[s.id]
-  const plan = s.plan && clavePlan ? ' ' + s.plan.texto.replace('{precio}', formatPrice(config[clavePlan])) : ''
+  const plan = s.plan && clavePlan ? ' ' + s.plan.resumen.replace('{precio}', formatPrice(config[clavePlan])) : ''
   return `- [${s.nombre}](${SITE_URL}${s.slug}): ${s.descripcion}${desde}${plan}`
 }
 const llms = fs.readFileSync(path.join(raiz, 'scripts/plantillas/llms.txt'), 'utf8').replace('{{servicios}}', SERVICIOS.map(lineaServicio).join('\n'))

@@ -74,7 +74,7 @@ TODO(santi): URL del Perfil de Empresa ("SCdev|Desarrollo Web Profesional") para
 
 - Orden: primero se actualiza el Sheet, después se despliega (el prerender lee el Sheet al construir).
 - Claves nuevas: `price_bot_min` (500000), `price_procesos_min` (300000), `price_presencia_plan_min` (30000), `price_hora_extra` (25000). Dejaron de usarse: `price_automatizacion_min/max` y todos los `price_*_max` de servicios (los planes de mantenimiento conservan min y max).
-- TODO(santi) en `src/data/servicios.ts`: qué incluye el plan de $30.000 de Presencia (propuesta: hosting, SSL, soporte por WhatsApp y 30 minutos de cambios). Hasta confirmarlo, la página muestra solo el "desde" y Punto no lo menciona.
+- Plan Presencia confirmado: $30.000 por mes, solo para sitios Presencia Web Esencial (hosting y SSL, soporte por WhatsApp y 30 minutos de cambios por mes). Está en la página de Presencia, en Punto y en `llms.txt`; no va en la tabla de mantenimiento. Sigue pendiente confirmar si el hosting va incluido en el precio de un proyecto (Punto sigue derivando esa pregunta al equipo).
 - TODO(santi) en `src/data/servicios.ts`: plazo de Automatización de procesos (hoy dice "se define al relevar el proceso").
 
 ## Valor del Sheet

@@ -34,7 +34,8 @@ export default function ServicePage({ servicio }: Props) {
   const clave = PRICE_MAP[servicio.id]
   const precio = `Desde ${clave ? formatPrice(config[clave]) : servicio.precio}`
   const clavePlan = PLAN_MAP[servicio.id]
-  const textoPlan = servicio.plan && clavePlan ? servicio.plan.texto.replace('{precio}', formatPrice(config[clavePlan])) : null
+  const precioPlan = servicio.plan && clavePlan ? formatPrice(config[clavePlan]) : null
+  const textoPlan = servicio.plan && precioPlan ? servicio.plan.resumen.replace('{precio}', precioPlan) : null
   const waLink = buildWALink(config.whatsapp_number, servicio.waText)
 
   useEffect(() => {
@@ -180,6 +181,29 @@ export default function ServicePage({ servicio }: Props) {
             </div>
           </div>
         </section>
+
+        {/* Plan mensual propio del servicio (solo Presencia Web Esencial) */}
+        {servicio.plan && precioPlan && (
+          <section className="py-24 bg-[#0a0a0a]" aria-labelledby="plan-titulo">
+            <div className="max-w-6xl mx-auto px-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 md:p-10">
+                <div>
+                  <h2 id="plan-titulo" className="text-3xl font-bold mb-3">{servicio.plan.nombre}</h2>
+                  <p className="text-accent-text text-3xl font-bold">{precioPlan} <span className="text-white/60 text-base font-normal">por mes</span></p>
+                  <p className="text-white/60 mt-3">{servicio.plan.alcance}</p>
+                </div>
+                <ul className="space-y-3">
+                  {servicio.plan.incluye.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-white/80">
+                      <span aria-hidden="true" className="text-white/70 mt-1 flex-shrink-0">✓</span>
+                      <span className={item.startsWith('30 minutos') ? 'font-bold text-white text-lg' : ''}>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Para quién / No incluye */}
         <section className="py-24 bg-[#0a0a0a]">
