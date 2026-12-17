@@ -27,7 +27,7 @@ const ETIQUETA_OFRECIDA = '[WHATSAPP]'
 const AVISO_YA_OFRECIDO = `
 
 ESTADO DE ESTA CONVERSACIÓN
-Ya le ofreciste a esta persona seguir por WhatsApp y tiene el botón en pantalla. No la vuelvas a invitar, ni con otras palabras ("¿avanzamos con el equipo?"), ni pongas la etiqueta. Excepciones: que en su último mensaje pida un presupuesto o hablar con el equipo, o que pregunte algo que solo el equipo puede confirmar.`
+Ya le ofreciste a esta persona seguir por WhatsApp y tiene el botón en pantalla. No la vuelvas a invitar, ni con otras palabras ("¿avanzamos con el equipo?"), ni pongas la etiqueta. Única excepción: que en su último mensaje pida un presupuesto o hablar con el equipo.`
 
 interface Proveedor {
   nombre: string
@@ -210,7 +210,7 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   const validos = montosVigentes(precios)
   // El cliente deja la etiqueta en las respuestas que mostraron el botón: así se sabe si el pase ya se ofreció. Al modelo no le llega.
   const politica = politicaDeOferta(historial, cuerpo?.ofrecido === true)
-  const yaOfrecio = !politica.ofrecer && politica.motivo === 'ya_ofrecido'
+  const yaOfrecio = politica.modo === 'ya_ofrecido'
   const charla = historial.map((m) => (m.role === 'assistant' ? { ...m, content: m.content.replaceAll(ETIQUETA_OFRECIDA, '').trim() } : m))
   const sistema = SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) + (yaOfrecio ? AVISO_YA_OFRECIDO : '')
   const mensajes = [{ role: 'system', content: sistema }, ...charla]
