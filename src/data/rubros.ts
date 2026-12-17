@@ -18,4 +18,5 @@ export const RUBROS: Rubro[] = [
   { id: 'comercio', label: 'Comercio y gastronomía', servicioId: 'landing-page-profesional' },
   { id: 'estudio', label: 'Estudio o empresa', servicioId: 'sitio-web-corporativo' },
   { id: 'startup', label: 'Startup o sistema', servicioId: 'sistema-a-medida' },
+  { id: 'procesos', label: 'Reportes y planillas', servicioId: 'automatizacion-de-procesos' },
 ]

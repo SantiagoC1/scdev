@@ -19,6 +19,7 @@ const LandingPageProfesional = lazy(() => import('./pages/servicios/LandingPageP
 const SitioWebCorporativo = lazy(() => import('./pages/servicios/SitioWebCorporativo'))
 const SistemaAMedida = lazy(() => import('./pages/servicios/SistemaAMedida'))
 const AutomatizacionWhatsApp = lazy(() => import('./pages/servicios/AutomatizacionWhatsApp'))
+const AutomatizacionProcesos = lazy(() => import('./pages/servicios/AutomatizacionProcesos'))
 
 const PageLoader = () => (
   <div className="min-h-screen bg-[#080808] flex items-center justify-center">
@@ -34,6 +35,7 @@ const PAGINA_SERVICIO: Record<string, ReactNode> = {
   'sitio-web-corporativo': <SitioWebCorporativo />,
   'sistema-a-medida': <SistemaAMedida />,
   'automatizacion-whatsapp': <AutomatizacionWhatsApp />,
+  'automatizacion-de-procesos': <AutomatizacionProcesos />,
 }
 
 /** Todas las páginas válidas. El prerender genera un HTML por cada una (RUTAS_VALIDAS). */

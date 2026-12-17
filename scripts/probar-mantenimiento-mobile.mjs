@@ -46,8 +46,8 @@ for (const [w, h] of [[320, 640], [375, 667], [390, 844], [412, 915], [767, 1024
     ok(`pestaña ${PLANES[i]}: sin scroll horizontal`, !info.sx)
     ok(`pestaña ${PLANES[i]}: objetivos táctiles de 44 px o más`, info.tabMin >= 44, `(mínimo ${info.tabMin})`)
     ok(`pestaña ${PLANES[i]}: muestra el nombre y "por mes"`, info.texto.includes(PLANES[i]) && info.texto.includes('por mes'))
-    if (i === 1) ok('Estándar: "Recomendado" y la frase "2 cambios de contenido por mes"', info.texto.includes('Recomendado') && info.texto.includes('2 cambios de contenido por mes'))
-    if (i === 2) ok('Pro: "Cambios de contenido ilimitados"', info.texto.includes('Cambios de contenido ilimitados'))
+    if (i === 1) ok('Estándar: "Recomendado" y la frase "2 horas de cambios por mes"', info.texto.includes('Recomendado') && info.texto.includes('2 horas de cambios por mes'))
+    if (i === 2) ok('Pro: "6 horas de cambios por mes"', info.texto.includes('6 horas de cambios por mes'))
     if (i === 0) ok('Básico: lo que no incluye está para lectores de pantalla ("No incluye:")', (await p.locator('[role=tabpanel][data-activo=true] .sr-only', { hasText: 'No incluye' }).count()) >= 4)
     if (CAPTURAS) await b.screenshot({ path: path.join(CAPTURAS, `${w}-${PLANES[i].toLowerCase().replace('á', 'a')}.png`) })
   }

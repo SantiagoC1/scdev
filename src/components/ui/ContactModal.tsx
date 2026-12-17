@@ -278,7 +278,8 @@ export default function ContactModal({ isOpen, onClose, servicioPreseleccionado 
               <option value="Landing Page Profesional">Landing Page Profesional</option>
               <option value="Sitio Web Corporativo">Sitio Web Corporativo</option>
               <option value="Sistema a Medida">Sistema / Plataforma a Medida</option>
-              <option value="Automatización WhatsApp">Automatización / WhatsApp Bot</option>
+              <option value="Bot de WhatsApp">Bot de WhatsApp</option>
+              <option value="Automatización de procesos">Automatización de procesos</option>
               <option value="Mantenimiento Mensual">Plan de Mantenimiento Mensual</option>
               <option value="Otro">Otro / Consulta general</option>
             </select>

@@ -4,7 +4,7 @@ import { chromium } from 'playwright'
 import { AxeBuilder } from '@axe-core/playwright'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173'
-const RUTAS = ['/', '/nosotros', '/servicios/presencia-web-esencial', '/servicios/landing-page-profesional', '/servicios/sitio-web-corporativo', '/servicios/sistema-a-medida', '/servicios/automatizacion-whatsapp', '/ruta-que-no-existe']
+const RUTAS = ['/', '/nosotros', '/servicios/presencia-web-esencial', '/servicios/landing-page-profesional', '/servicios/sitio-web-corporativo', '/servicios/sistema-a-medida', '/servicios/automatizacion-whatsapp', '/servicios/automatizacion-de-procesos', '/ruta-que-no-existe']
 const browser = await chromium.launch()
 let fallas = 0
 const falla = (msg) => { fallas++; console.log('  ✗', msg) }

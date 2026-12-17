@@ -2,6 +2,7 @@ import { armarConocimiento } from './punto/conocimiento.ts'
 import { obtenerPrecios } from './punto/config.ts'
 import { revisarLimites } from './punto/limite.ts'
 import { origenPermitido } from './punto/origen.ts'
+import { montosVigentes, validarPorFrase } from './punto/montos.ts'
 import { SYSTEM_PROMPT } from './punto/prompt.ts'
 
 export const config = { path: '/api/punto' }
@@ -167,6 +168,8 @@ async function intentar(
 const json = (cuerpo: unknown, status: number) => Response.json(cuerpo, { status, headers: { 'Cache-Control': 'no-store' } })
 
 /** Interruptor: PUNTO_ACTIVO=false apaga a Punto sin tocar código (cualquier otro valor, o sin definir, lo deja activo). */
+/** Defensa de precios: solo PUNTO_VALIDAR_MONTOS=false la apaga (para medir latencia). */
+const validarMontos = () => (process.env.PUNTO_VALIDAR_MONTOS ?? '').trim().toLowerCase() !== 'false'
 const puntoActivo = () => (process.env.PUNTO_ACTIVO ?? '').trim().toLowerCase() !== 'false'
 
 export default async function handler(req: Request, context?: { ip?: string }): Promise<Response> {
@@ -191,7 +194,9 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   if (limite === 'intervalo') return Response.json({ error: limite }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '3' } })
   if (limite !== 'ok') return json({ error: limite }, 429) // 'limite' (tope de esa IP) o 'tope' (tope global del día)
 
-  const mensajes = [{ role: 'system', content: SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(await obtenerPrecios())) }, ...historial]
+  const precios = await obtenerPrecios()
+  const validos = montosVigentes(precios)
+  const mensajes = [{ role: 'system', content: SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) }, ...historial]
 
   for (const p of proveedores()) {
     const r = await intentar(p, mensajes, req.signal)
@@ -203,8 +208,21 @@ export default async function handler(req: Request, context?: { ip?: string }): 
     const stream = new ReadableStream<Uint8Array>({
       async start(ctrl) {
         try {
-          ctrl.enqueue(evento({ delta: r.primero }))
-          for await (const d of r.resto) ctrl.enqueue(evento({ delta: d }))
+          const crudo = (async function* () {
+            yield r.primero
+            yield* r.resto
+          })()
+          // Defensa de precios: ningún monto fuera de la lista vigente llega al chat (ver punto/montos.ts).
+          // PUNTO_VALIDAR_MONTOS=false la apaga solo para medir la latencia; en producción queda siempre activa.
+          const fuente = validarMontos() ? validarPorFrase(crudo, validos) : (async function* () { for await (const d of crudo) yield { delta: d } })()
+          for await (const ev of fuente) {
+            ctrl.enqueue(evento(ev))
+            if ('reemplazar' in ev) {
+              console.warn('[punto] respuesta con un monto fuera de la lista: reemplazada') // sin el contenido ni la IP
+              void r.resto.return(undefined)
+              break
+            }
+          }
         } catch {
           ctrl.enqueue(evento({ error: 'stream' })) // cortado a mitad: el cliente decide qué mostrar
         }

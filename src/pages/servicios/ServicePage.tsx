@@ -14,7 +14,7 @@ import { useConfig } from '../../context/ConfigContext'
 import { formatPrice, buildWALink } from '../../hooks/useSheetConfig'
 import { useModal } from '../../context/ModalContext'
 import PageMeta from '../../components/ui/PageMeta'
-import { PRICE_MAP } from '../../data/precios'
+import { PRICE_MAP, PLAN_MAP } from '../../data/precios'
 import { SITE_URL } from '../../constants'
 import { track } from '../../utils/track'
 const INCLUDE_ICON_MAP: Record<string, LucideIcon> = {
@@ -31,10 +31,11 @@ interface Props {
 export default function ServicePage({ servicio }: Props) {
   const config = useConfig()
   const { openContact } = useModal()
-  const keys = PRICE_MAP[servicio.id]
-  const precio = keys
-    ? `${formatPrice(config[keys.min])} – ${formatPrice(config[keys.max])}`
-    : servicio.precio
+  const clave = PRICE_MAP[servicio.id]
+  const precio = `Desde ${clave ? formatPrice(config[clave]) : servicio.precio}`
+  const clavePlan = PLAN_MAP[servicio.id]
+  const precioPlan = servicio.plan && clavePlan ? formatPrice(config[clavePlan]) : null
+  const textoPlan = servicio.plan && precioPlan ? servicio.plan.resumen.replace('{precio}', precioPlan) : null
   const waLink = buildWALink(config.whatsapp_number, servicio.waText)
 
   useEffect(() => {
@@ -42,9 +43,9 @@ export default function ServicePage({ servicio }: Props) {
   }, [])
 
   const url = `${SITE_URL}${servicio.slug}`
-  const minimo = keys ? config[keys.min].replace(/\D/g, '') : ''
-  const maximo = keys ? config[keys.max].replace(/\D/g, '') : ''
-  const descripcion = `${servicio.nombre} en La Plata y toda Argentina. ${servicio.descripcion.replace(/\.$/, '')}. Entrega en ${servicio.tiempo}.`
+  const minimo = clave ? config[clave].replace(/\D/g, '') : ''
+  const sinPlazo = !/\d/.test(servicio.tiempo) || servicio.descripcion.includes(servicio.tiempo)
+  const descripcion = `${servicio.nombre} en La Plata y toda Argentina. ${servicio.descripcion.replace(/\.$/, '')}.${sinPlazo ? '' : ` Entrega en ${servicio.tiempo}.`}`
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -62,7 +63,7 @@ export default function ServicePage({ servicio }: Props) {
             '@type': 'Offer',
             priceCurrency: 'ARS',
             price: minimo,
-            priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'ARS', minPrice: minimo, ...(maximo && { maxPrice: maximo }) },
+            priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'ARS', minPrice: minimo },
             url,
           },
         }),
@@ -130,6 +131,7 @@ export default function ServicePage({ servicio }: Props) {
                 <span className="text-2xl font-bold text-accent-text">{precio}</span>
                 <span className="text-white/60 text-sm">{servicio.precioTipo}</span>
               </div>
+              {textoPlan && <p className="text-white/70 mb-8 -mt-4">{textoPlan}</p>}
 
               <div className="flex flex-col sm:flex-row gap-3">
                 <a
@@ -179,6 +181,29 @@ export default function ServicePage({ servicio }: Props) {
             </div>
           </div>
         </section>
+
+        {/* Plan mensual propio del servicio (solo Presencia Web Esencial) */}
+        {servicio.plan && precioPlan && (
+          <section className="py-24 bg-[#0a0a0a]" aria-labelledby="plan-titulo">
+            <div className="max-w-6xl mx-auto px-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start bg-white/[0.03] border border-white/[0.08] rounded-2xl p-6 md:p-10">
+                <div>
+                  <h2 id="plan-titulo" className="text-3xl font-bold mb-3">{servicio.plan.nombre}</h2>
+                  <p className="text-accent-text text-3xl font-bold">{precioPlan} <span className="text-white/60 text-base font-normal">por mes</span></p>
+                  <p className="text-white/60 mt-3">{servicio.plan.alcance}</p>
+                </div>
+                <ul className="space-y-3">
+                  {servicio.plan.incluye.map((item) => (
+                    <li key={item} className="flex items-start gap-3 text-white/80">
+                      <span aria-hidden="true" className="text-white/70 mt-1 flex-shrink-0">✓</span>
+                      <span className={item.startsWith('30 minutos') ? 'font-bold text-white text-lg' : ''}>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Para quién / No incluye */}
         <section className="py-24 bg-[#0a0a0a]">

@@ -30,7 +30,8 @@ export default function Footer() {
               <li><Link to="/servicios/landing-page-profesional" className="hover:text-white transition-colors">Landing Page Profesional</Link></li>
               <li><Link to="/servicios/sitio-web-corporativo" className="hover:text-white transition-colors">Sitio Web Corporativo</Link></li>
               <li><Link to="/servicios/sistema-a-medida" className="hover:text-white transition-colors">Sistema a Medida</Link></li>
-              <li><Link to="/servicios/automatizacion-whatsapp" className="hover:text-white transition-colors">Automatización / WhatsApp</Link></li>
+              <li><Link to="/servicios/automatizacion-whatsapp" className="hover:text-white transition-colors">Bot de WhatsApp</Link></li>
+              <li><Link to="/servicios/automatizacion-de-procesos" className="hover:text-white transition-colors">Automatización de procesos</Link></li>
             </ul>
           </div>
 

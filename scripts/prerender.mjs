@@ -17,7 +17,7 @@ for (const f of ['.env.local', '.env']) {
   try { process.loadEnvFile(path.join(raiz, f)) } catch { /* no existe */ }
 }
 
-const { render, RUTAS, RUTA_404, CONFIG_FALLBACK } = await import(pathToFileURL(path.join(raiz, 'dist-ssr/entry-server.js')).href)
+const { render, RUTAS, RUTA_404, CONFIG_FALLBACK, SERVICIOS, PRICE_MAP, PLAN_MAP, formatPrice } = await import(pathToFileURL(path.join(raiz, 'dist-ssr/entry-server.js')).href)
 
 async function cargarConfig() {
   const url = process.env.VITE_APPS_SCRIPT_URL
@@ -95,6 +95,24 @@ escribir(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
 )
 console.log(`✓ sitemap.xml (${RUTAS.length} rutas, lastmod ${hoy})`)
+
+// llms.txt: la plantilla (scripts/plantillas/llms.txt) con la lista de servicios armada desde servicios.ts y la misma config
+// (Sheet o respaldo) que los precios del sitio. Así los "desde" no quedan escritos a mano.
+const lineaServicio = (s) => {
+  const clave = PRICE_MAP[s.id]
+  const desde = clave ? ` Desde ${formatPrice(config[clave])}.` : ''
+  const clavePlan = PLAN_MAP[s.id]
+  const plan = s.plan && clavePlan ? ' ' + s.plan.resumen.replace('{precio}', formatPrice(config[clavePlan])) : ''
+  return `- [${s.nombre}](${SITE_URL}${s.slug}): ${s.descripcion}${desde}${plan}`
+}
+const llms = fs.readFileSync(path.join(raiz, 'scripts/plantillas/llms.txt'), 'utf8').replace('{{servicios}}', SERVICIOS.map(lineaServicio).join('\n'))
+escribir(path.join(dist, 'llms.txt'), llms)
+// Chequeo del build: llms.txt no puede quedar vacío, con la plantilla sin reemplazar ni sin los precios de cada servicio.
+const sinPrecio = SERVICIOS.filter((s) => PRICE_MAP[s.id] && !llms.split('\n').some((l) => l.includes(`${s.slug})`) && /Desde \$\d/.test(l)))
+if (llms.trim().length < 200 || llms.includes('{{') || sinPrecio.length) {
+  throw new Error(`llms.txt inválido (vacío, con plantilla sin reemplazar o sin precios${sinPrecio.length ? ': ' + sinPrecio.map((s) => s.id).join(', ') : ''})`)
+}
+console.log(`✓ llms.txt (${SERVICIOS.length} servicios con precios de la config)`)
 
 // Verificación: cada ruta válida tiene HTML con su <h1> y está en el sitemap.
 const faltan = RUTAS.filter((r) => {
