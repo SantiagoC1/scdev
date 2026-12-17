@@ -36,6 +36,15 @@ function turneras(precios: Record<string, string>): string {
 - El precio de una turnera depende de: cantidad de profesionales o sedes, servicios con distinta duración, membresías, pago o seña online, recordatorios, reportes, cancelación y reprogramación, e integraciones.`
 }
 
+/** Regla explícita: sin esto, algunos modelos contestan "mantenimiento para la web esencial" con Básico, Estándar y Pro. */
+function reglaPlanes(precios: Record<string, string>): string {
+  return SERVICIOS.flatMap((s) => {
+    const clave = PLAN_MAP[s.id]
+    if (!s.plan || !clave) return []
+    return [`- REGLA: si preguntan por mantenimiento, hosting o cambios para ${s.nombre} (también "la web esencial" o "la esencial web"), nombrá SIEMPRE el ${s.plan.nombre}: ${pesos(precios[clave])} por mes. Incluye: ${s.plan.incluye.join(', ')}. ${s.plan.alcance} No contestes esa pregunta con Básico, Estándar o Pro.`]
+  }).join('\n')
+}
+
 export function armarConocimiento(precios: Record<string, string>): string {
   const servicios = SERVICIOS.map((s) => {
     const clave = PRICE_MAP[s.id]
@@ -64,6 +73,7 @@ ${servicios}
 - Mantenimiento mensual (los beneficios de cada plan son exactamente estos; no agregues otros):
 ${planesDeMantenimiento(precios)}
 - ${notasMantenimiento(pesos(precios[HORA_EXTRA_KEY])).join(' ')}
+${reglaPlanes(precios)}
 
 ${turneras(precios)}
 
