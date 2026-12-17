@@ -3,6 +3,7 @@ import { obtenerPrecios } from './punto/config.ts'
 import { revisarLimites } from './punto/limite.ts'
 import { origenPermitido } from './punto/origen.ts'
 import { montosVigentes, validarPorFrase } from './punto/montos.ts'
+import { aplicarPolitica, politicaDeOferta } from './punto/oferta.ts'
 import { SYSTEM_PROMPT } from './punto/prompt.ts'
 
 export const config = { path: '/api/punto' }
@@ -191,7 +192,7 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   if (!puntoActivo()) return json({ error: 'desactivado' }, 503)
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return json({ error: 'demasiado_largo' }, 413)
 
-  let cuerpo: { mensajes?: unknown }
+  let cuerpo: { mensajes?: unknown; ofrecido?: unknown }
   try {
     cuerpo = await req.json()
   } catch {
@@ -208,7 +209,8 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   const precios = await obtenerPrecios()
   const validos = montosVigentes(precios)
   // El cliente deja la etiqueta en las respuestas que mostraron el botón: así se sabe si el pase ya se ofreció. Al modelo no le llega.
-  const yaOfrecio = historial.some((m) => m.role === 'assistant' && m.content.includes(ETIQUETA_OFRECIDA))
+  const politica = politicaDeOferta(historial, cuerpo?.ofrecido === true)
+  const yaOfrecio = !politica.ofrecer && politica.motivo === 'ya_ofrecido'
   const charla = historial.map((m) => (m.role === 'assistant' ? { ...m, content: m.content.replaceAll(ETIQUETA_OFRECIDA, '').trim() } : m))
   const sistema = SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) + (yaOfrecio ? AVISO_YA_OFRECIDO : '')
   const mensajes = [{ role: 'system', content: sistema }, ...charla]
@@ -229,7 +231,9 @@ export default async function handler(req: Request, context?: { ip?: string }): 
           })()
           // Defensa de precios: ningún monto fuera de la lista vigente llega al chat (ver punto/montos.ts).
           // PUNTO_VALIDAR_MONTOS=false la apaga solo para medir la latencia; en producción queda siempre activa.
-          const fuente = validarMontos() ? validarPorFrase(crudo, validos) : (async function* () { for await (const d of crudo) yield { delta: d } })()
+          const validada = validarMontos() ? validarPorFrase(crudo, validos) : (async function* () { for await (const d of crudo) yield { delta: d } })()
+          // Si en este turno no corresponde ofrecer WhatsApp, salen la etiqueta y la pregunta de cierre (ver punto/oferta.ts).
+          const fuente = aplicarPolitica(validada, politica)
           for await (const ev of fuente) {
             ctrl.enqueue(evento(ev))
             if ('reemplazar' in ev) {

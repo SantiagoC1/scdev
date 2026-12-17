@@ -118,7 +118,7 @@ export function usePuntoChat(config: SheetConfig) {
       const r = await fetch('/api/punto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensajes: historial }),
+        body: JSON.stringify({ mensajes: historial, ofrecido: mensajesRef.current.some((m) => m.whatsapp && !m.error) }),
         signal: ctl.signal,
       })
       if (r.status === 503 && (await r.clone().json().then((j: { error?: string }) => j.error, () => undefined)) === 'desactivado') {

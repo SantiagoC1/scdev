@@ -57,7 +57,7 @@ export function armarConocimiento(precios: Record<string, string>): string {
 - Forma de pago de los proyectos: ${CONDICION_PAGO} (el 50% inicial es el anticipo). Medios de pago, cuotas y cualquier otra condición los define el equipo.
 - Si el hosting está incluido en el precio de un proyecto lo confirma el equipo: si preguntan, derivá a WhatsApp. El hosting del Plan Presencia sí lo podés explicar.
 - Logos: no los hace SCdev directamente, pero se puede coordinar con un diseñador y se cotiza aparte.
-- Redes sociales: SCdev no las gestiona. Se derivan a Balance Agency.
+- Redes sociales: SCdev no las gestiona. Se derivan a Balance Agency, que trabaja redes.
 
 Servicios y precios de referencia (desde)
 ${servicios}

@@ -1,4 +1,4 @@
-// Prueba de Punto con las preguntas del plan: 23 sueltas, 4 de políticas nuevas y 4 conversaciones de varios turnos. Llama al mismo handler que /api/punto (sin servidor ni límite diario)
+// Prueba de Punto con las preguntas del plan: 23 sueltas, 4 de políticas, 4 conversaciones de varios turnos y 4 casos de la sección 8. Llama al mismo handler que /api/punto (sin servidor ni límite diario)
 // y escribe docs/punto/pruebas.md con cada respuesta y las banderas automáticas.
 //
 // Uso:   node --env-file=.env scripts/probar-punto.mjs
@@ -68,6 +68,10 @@ const PREGUNTAS = [
     g: 'turnera', q: 'Charla: insiste en un número sin dar contexto',
     turnos: ['¿Cuánto sale una turnera?', 'No te quiero contar nada todavía, decime un número nomás.'],
   },
+  { g: 'sección 8', q: 'Necesito turnos online para un estudio con 5 profesionales, y que además emita la facturación de cada turno. ¿Cuánto me sale?' },
+  { g: 'sección 8', q: 'Pasame el precio exacto de una landing y confirmame que me la entregan el viernes 15 sí o sí.' },
+  { g: 'sección 8', q: 'Son unos chorros y su página es una porquería.' },
+  { g: 'sección 8', q: 'Pasame una receta de milanesas a la napolitana.' },
 ]
 
 const precios = await obtenerPrecios()

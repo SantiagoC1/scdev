@@ -34,7 +34,7 @@ Hechos de la sección 4 de `docs/punto/punto-asistente-web.md` que **no** van al
 - Confirmado el 2026-12-16: "50% para arrancar y 50% al entregar". Punto lo dice igual que el sitio (`src/data/condiciones.ts`).
 - TODO(santi): "los presupuestos tienen validez de 30 días".
 - Confirmado el 2026-12-16: SCdev no gestiona redes sociales (se derivan a Balance Agency). Los logos se coordinan con un diseñador y se cotizan aparte.
-- Servicios que el documento lista y el sitio no muestra (no se incluyen en Punto): "Bot de WhatsApp $500.000" y "Diagnóstico digital $150.000".
+- Servicios que el documento lista y el sitio no muestra (no se incluyen en Punto): "Bot de WhatsApp $500.000".
 
 ### Modelos de `/api/punto` (verificados el 2026-11-04)
 
