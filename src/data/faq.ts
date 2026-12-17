@@ -1,7 +1,7 @@
 import { SERVICIOS } from './servicios'
+import { CONDICION_PAGO } from './condiciones'
 
-// Condiciones de pago visibles en "Cómo trabajamos" y en las preguntas frecuentes.
-export const CONDICION_PAGO = '50% para arrancar y 50% al entregar'
+export { CONDICION_PAGO }
 
 const esencial = SERVICIOS.find((s) => s.id === 'presencia-web-esencial')!
 const faqEsencial = (inicio: string) => esencial.faq.find((f) => f.pregunta.includes(inicio))!.respuesta

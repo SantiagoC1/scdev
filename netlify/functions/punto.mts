@@ -18,9 +18,15 @@ export const config = { path: '/api/punto' }
  */
 
 const TIMEOUT_MS = 5000 // por proveedor, hasta el primer fragmento de contenido
-const MAX_MENSAJES = 8
+const MAX_MENSAJES = 16 // alcanza para calificar en 4 o 5 idas y vueltas sin perder el rubro
 const MAX_CARACTERES = 500
-const MAX_BODY_BYTES = 16_000
+const MAX_BODY_BYTES = 64_000 // 16 mensajes, con margen para acentos y escapes del JSON
+
+const ETIQUETA_OFRECIDA = '[WHATSAPP]'
+const AVISO_YA_OFRECIDO = `
+
+ESTADO DE ESTA CONVERSACIÓN
+Ya le ofreciste a esta persona seguir por WhatsApp y tiene el botón en pantalla. No la vuelvas a invitar, ni con otras palabras ("¿avanzamos con el equipo?"), ni pongas la etiqueta. Excepciones: que en su último mensaje pida un presupuesto o hablar con el equipo, o que pregunte algo que solo el equipo puede confirmar.`
 
 interface Proveedor {
   nombre: string
@@ -69,7 +75,12 @@ function limpiarHistorial(mensajes: unknown): MensajeIA[] {
   return mensajes
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-MAX_MENSAJES)
-    .map((m) => ({ role: m.role as 'user' | 'assistant', content: (m.content as string).slice(0, MAX_CARACTERES) }))
+    .map((m) => {
+      const texto = m.content as string
+      // La marca va al final: se conserva aunque el texto se recorte.
+      const marca = m.role === 'assistant' && texto.endsWith(ETIQUETA_OFRECIDA) ? `\n${ETIQUETA_OFRECIDA}` : ''
+      return { role: m.role as 'user' | 'assistant', content: texto.slice(0, MAX_CARACTERES) + marca }
+    })
 }
 
 /**
@@ -123,7 +134,7 @@ async function intentar(
       body: JSON.stringify({
         model: p.model,
         messages: mensajes,
-        max_tokens: 300,
+        max_tokens: 400, // la etiqueta [WHATSAPP: resumen] se escribe al final y no debe quedar cortada
         temperature: 0.6,
         stream: !p.sinStream,
         ...(p.effort ? { reasoning_effort: p.effort } : {}),
@@ -196,7 +207,11 @@ export default async function handler(req: Request, context?: { ip?: string }): 
 
   const precios = await obtenerPrecios()
   const validos = montosVigentes(precios)
-  const mensajes = [{ role: 'system', content: SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) }, ...historial]
+  // El cliente deja la etiqueta en las respuestas que mostraron el botón: así se sabe si el pase ya se ofreció. Al modelo no le llega.
+  const yaOfrecio = historial.some((m) => m.role === 'assistant' && m.content.includes(ETIQUETA_OFRECIDA))
+  const charla = historial.map((m) => (m.role === 'assistant' ? { ...m, content: m.content.replaceAll(ETIQUETA_OFRECIDA, '').trim() } : m))
+  const sistema = SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) + (yaOfrecio ? AVISO_YA_OFRECIDO : '')
+  const mensajes = [{ role: 'system', content: sistema }, ...charla]
 
   for (const p of proveedores()) {
     const r = await intentar(p, mensajes, req.signal)

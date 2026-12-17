@@ -1,11 +1,12 @@
 import { SERVICIOS } from '../../../src/data/servicios.ts'
-import { PRICE_MAP, PLAN_MAP, HORA_EXTRA_KEY } from '../../../src/data/precios.ts'
+import { PRICE_MAP, PLAN_MAP, TURNERA_MAP, HORA_EXTRA_KEY } from '../../../src/data/precios.ts'
+import { CONDICION_PAGO } from '../../../src/data/condiciones.ts'
 import { PLANES, BENEFICIOS, fraseBeneficio, notasMantenimiento } from '../../../src/data/mantenimiento.ts'
 
 // Base de conocimiento de Punto: solo información pública y confirmada. Los precios NO se escriben acá:
 // salen de la config en vivo (config.ts) y los textos y plazos, de src/data/servicios.ts.
-// Los hechos sin confirmar (hosting incluido, 50% de anticipo, validez de 30 días, redes sociales,
-// Diagnóstico digital) tampoco van. El hosting solo se menciona como parte del Plan Presencia (servicios.ts): ver "Punto (Parte A)" en docs/pendientes.md.
+// Los hechos sin confirmar o no públicos (hosting incluido, validez del presupuesto, Diagnóstico digital) tampoco van.
+// El repo es público: no escribir acá nada que no pueda leer cualquiera. El hosting solo se menciona como parte del Plan Presencia (servicios.ts): ver "Punto (Parte A)" en docs/pendientes.md.
 
 const pesos = (v: string) => '$' + Number(v).toLocaleString('es-AR')
 
@@ -23,6 +24,16 @@ function planesDeMantenimiento(precios: Record<string, string>): string {
     const noIncluye = BENEFICIOS.filter((b) => !b.valores[i]).map((b) => b.texto)
     return `  - ${p.nombre} (${p.para}): desde ${pesos(precios[CLAVE_PLAN[p.id]])}/mes. Incluye: ${incluye.join(', ')}.${noIncluye.length ? ` No incluye: ${noIncluye.join(', ')}.` : ''}`
   }).join('\n')
+}
+
+/** Los dos niveles de turnera, con su rango en vivo. Lo que excede la completa es Sistema / Plataforma a Medida. */
+function turneras(precios: Record<string, string>): string {
+  const rango = (k: keyof typeof TURNERA_MAP) => `${pesos(precios[TURNERA_MAP[k].min])} a ${pesos(precios[TURNERA_MAP[k].max])}`
+  return `Turneras y sistemas de reservas (se dan en rango, no con "desde"; el plazo es estimado)
+- Turnera esencial: ${rango('esencial')}, 3 a 4 semanas. 1 profesional, 1 sede, 1 servicio. Incluye reserva online con cupos, panel para gestionar la agenda y confirmación por mail. No incluye pagos online, recordatorios por WhatsApp ni control automático de membresías.
+- Turnera completa: ${rango('completa')}, 4 a 6 semanas. Todo lo de la esencial más alguno de estos: control de cupos según membresía o plan, pago online con MercadoPago, recordatorios por WhatsApp o mail, varios servicios.
+- Varios profesionales o sedes, lógica de negocio compleja, roles, integraciones o facturación: ya es un Sistema / Plataforma a Medida, con su "desde" y su plazo.
+- El precio de una turnera depende de: cantidad de profesionales o sedes, servicios con distinta duración, membresías, pago o seña online, recordatorios, reportes, cancelación y reprogramación, e integraciones.`
 }
 
 export function armarConocimiento(precios: Record<string, string>): string {
@@ -43,12 +54,18 @@ export function armarConocimiento(precios: Record<string, string>): string {
   return `Sobre SCdev
 - Equipo de desarrollo web de La Plata y Ensenada. Trabaja con PyMEs, comercios y profesionales.
 - Precios fijos en pesos, no en dólares.
-- Las condiciones de pago, y si el hosting está incluido en el precio de un proyecto, las confirma el equipo: si preguntan, derivá a WhatsApp. El hosting del Plan Presencia sí lo podés explicar.
+- Forma de pago de los proyectos: ${CONDICION_PAGO} (el 50% inicial es el anticipo). Medios de pago, cuotas y cualquier otra condición los define el equipo.
+- Si el hosting está incluido en el precio de un proyecto lo confirma el equipo: si preguntan, derivá a WhatsApp. El hosting del Plan Presencia sí lo podés explicar.
+- Logos: no los hace SCdev directamente, pero se puede coordinar con un diseñador y se cotiza aparte.
+- Redes sociales: SCdev no las gestiona. Se derivan a Balance Agency.
 
 Servicios y precios de referencia (desde)
 ${servicios}
 - Mantenimiento mensual (los beneficios de cada plan son exactamente estos; no agregues otros):
 ${planesDeMantenimiento(precios)}
 - ${notasMantenimiento(pesos(precios[HORA_EXTRA_KEY])).join(' ')}
+
+${turneras(precios)}
+
 Son precios de referencia; el valor final depende de lo que necesite cada negocio.`
 }

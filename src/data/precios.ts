@@ -22,5 +22,11 @@ export const PLAN_MAP: Record<string, keyof SheetConfig> = {
   'presencia-web-esencial': 'price_presencia_plan_min',
 }
 
+// Rangos de las turneras. Por ahora solo los usa Punto (no hay página de turneras en el sitio).
+export const TURNERA_MAP: Record<'esencial' | 'completa', { min: keyof SheetConfig; max: keyof SheetConfig }> = {
+  esencial: { min: 'price_turnera_esencial_min', max: 'price_turnera_esencial_max' },
+  completa: { min: 'price_turnera_completa_min', max: 'price_turnera_completa_max' },
+}
+
 // Valor de la hora adicional de cambios del mantenimiento mensual.
 export const HORA_EXTRA_KEY: keyof SheetConfig = 'price_hora_extra'

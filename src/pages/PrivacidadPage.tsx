@@ -5,7 +5,7 @@ import PageMeta from '../components/ui/PageMeta'
 import { SITE_URL } from '../constants'
 import { useConfig } from '../context/ConfigContext'
 
-const ACTUALIZADA = '5 de noviembre de 2026'
+const ACTUALIZADA = '16 de diciembre de 2026'
 const LEIDAS = '4 de noviembre de 2026' // fecha en que se leyeron las páginas de los proveedores
 
 interface Cita {
@@ -140,13 +140,19 @@ export default function PrivacidadPage() {
               <h2 className={H2}>Punto, el asistente con IA</h2>
               <p className="mb-3">
                 Punto es un asistente con inteligencia artificial. Cuando le escribís, el texto de la conversación (hasta los
-                últimos 8 mensajes, de hasta 500 caracteres cada uno) se envía a un proveedor de IA para que genere la
+                últimos 16 mensajes, de hasta 500 caracteres cada uno) se envía a un proveedor de IA para que genere la
                 respuesta. Usamos uno de estos tres, según disponibilidad: Groq, Google (Gemini API) o Cloudflare (Workers AI).
               </p>
               <p className="mb-3">
                 <strong className="text-white">No guardamos las conversaciones.</strong> Ni nosotros ni esta web las
                 almacenamos: viven solo en tu navegador mientras navegás esta web y desaparecen al recargar o cerrar la página. Lo que haga cada proveedor con
                 lo que recibe lo explican ellos (ver más abajo).
+              </p>
+              <p className="mb-3">
+                Si después de hablar con Punto elegís seguir por WhatsApp, te mostramos antes un mensaje para el equipo, que puede
+                incluir un resumen hecho por la IA de lo que contaste (rubro, alcance y funcionalidades). Lo podés editar, borrar o
+                cancelar. Cuando tocás "Abrir WhatsApp", ese texto se pasa a WhatsApp (de Meta) dentro del link, y al equipo le
+                llega recién si lo enviás.
               </p>
               <p>
                 Por eso, <strong className="text-white">no compartas datos sensibles</strong> con Punto. Para pedir un

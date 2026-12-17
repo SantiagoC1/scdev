@@ -6,7 +6,8 @@ import PuntoAvatar, { PuntoDefs } from './PuntoAvatar'
 import { usePuntoChat } from './usePuntoChat'
 import { useVisualViewport, useMediaQuery } from './useVisualViewport'
 import { RESPUESTAS_RAPIDAS, MENSAJE_DESACTIVADO } from './respuestasRapidas'
-import { servicioDeConversacion, textoWhatsApp } from './servicioWhatsapp'
+import { servicioDeConversacion, resumenDeConversacion, textoWhatsApp } from './servicioWhatsapp'
+import BotonWhatsApp from './BotonWhatsApp'
 import { TextoPunto } from './TextoPunto'
 import { useConfig } from '../../context/ConfigContext'
 import { useModal } from '../../context/ModalContext'
@@ -51,7 +52,7 @@ export default function PuntoWidget() {
   // El botón va solo en el último mensaje que pidió pasar a WhatsApp (no se apilan botones viejos).
   const idUltimoWhatsApp = [...chat.mensajes].reverse().find((x) => x.whatsapp)?.id
 
-  // "Seguir por WhatsApp": el link ya lleva el servicio del que se habló; acá se miden los eventos y Punto se pone contento.
+  // Al abrir WhatsApp desde "Seguir por WhatsApp" se miden los eventos (sin el texto del mensaje) y Punto se pone contento.
   const seguirPorWhatsApp = () => {
     const servicio = servicioDeConversacion(chat.mensajes)
     track({ event: 'punto_whatsapp', servicio: servicio?.id ?? 'sin_definir' })
@@ -119,7 +120,7 @@ export default function PuntoWidget() {
         return
       }
       if (e.key !== 'Tab' || !panel.current) return
-      const enfocables = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]'))
+      const enfocables = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), textarea, [tabindex="0"]'))
       if (!enfocables.length) return
       const primero = enfocables[0]
       const ultimo = enfocables[enfocables.length - 1]
@@ -220,7 +221,7 @@ export default function PuntoWidget() {
               className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 py-4"
             >
               {chat.mensajes.map((msg) => (
-                <div key={msg.id} className={`flex min-w-0 max-w-[85%] flex-col gap-2 ${msg.role === 'user' ? 'self-end' : 'self-start'}`}>
+                <div key={msg.id} className={`flex min-w-0 flex-col gap-2 ${msg.id === idUltimoWhatsApp ? 'w-[85%]' : ''} max-w-[85%] ${msg.role === 'user' ? 'self-end' : 'self-start'}`}>
                 <div
                   className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${
                     msg.role === 'user'
@@ -233,15 +234,11 @@ export default function PuntoWidget() {
                   {msg.role === 'user' ? msg.texto : <TextoPunto texto={msg.texto} />}
                 </div>
                 {msg.id === idUltimoWhatsApp && !chat.ocupado && (
-                  <a
-                    href={buildWALink(config.whatsapp_number, textoWhatsApp(servicioDeConversacion(chat.mensajes)))}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={seguirPorWhatsApp}
-                    className="inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-[#D32F2F] px-4 text-sm font-semibold text-white hover:bg-[#B71C1C] transition-colors"
-                  >
-                    Seguir por WhatsApp
-                  </a>
+                  <BotonWhatsApp
+                    numero={config.whatsapp_number}
+                    texto={textoWhatsApp(servicioDeConversacion(chat.mensajes), resumenDeConversacion(chat.mensajes))}
+                    onAbrir={seguirPorWhatsApp}
+                  />
                 )}
                 </div>
               ))}

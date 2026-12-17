@@ -131,3 +131,60 @@ test('cliente: sin reemplazar, los fragmentos se concatenan y la etiqueta partid
   assert.equal(f.texto.trim(), 'Dale. ¿Seguimos?')
   assert.equal(f.whatsapp, true)
 })
+
+test('turneras: los cuatro extremos de los rangos son válidos, los valores intermedios no', () => {
+  for (const n of [600000, 800000, 900000, 1300000]) assert.ok(validos.has(n), String(n))
+  assert.equal(montoInvalido('Es una turnera esencial: entre $600.000 y $800.000.', validos), null)
+  assert.equal(montoInvalido('La completa va de $900.000 a $1.300.000.', validos), null)
+  for (const t of ['Ronda los $700.000', 'Sale $1.100.000', 'Llega a $2.222.000', 'Sale $111.000', 'Con $50.000 no llegamos']) assert.ok(montoInvalido(t, validos), t)
+})
+
+const { textoWhatsApp, servicioDeConversacion, resumenDeConversacion } = await imp('src/components/punto/servicioWhatsapp.ts')
+
+test('etiqueta con resumen: partida en cualquier punto, no se muestra y el resumen llega entero', () => {
+  const resumen = 'Rubro: stretching. Alcance: turnera esencial. Funcionalidades: reservas online.'
+  const crudo = `¿Lo vemos por WhatsApp?\n[WHATSAPP: ${resumen}]`
+  for (let corte = 1; corte < crudo.length; corte++) {
+    const a = crearAcumulador()
+    for (const t of [crudo.slice(0, corte), crudo.slice(corte)]) {
+      const r = a.aplicar({ delta: t })
+      assert.ok(!r.texto.includes('[') && !r.texto.includes('Rubro'), `se filtró con corte ${corte}: ${r.texto}`)
+    }
+    assert.deepEqual(a.fin(), { texto: '¿Lo vemos por WhatsApp?\n', whatsapp: true, resumen })
+  }
+})
+
+test('etiqueta con resumen sin cerrar: hay botón, sin resumen y sin texto crudo', () => {
+  const a = crearAcumulador()
+  a.aplicar({ delta: 'Dale. [WHATSAPP: Rubro: yo' })
+  assert.deepEqual(a.fin(), { texto: 'Dale. ', whatsapp: true, resumen: '' })
+})
+
+test('mensaje de WhatsApp: con resumen va en líneas; sin resumen queda como antes', () => {
+  assert.equal(textoWhatsApp({ nombre: 'X' }), 'Hola, vengo de hablar con Punto en la web. Me interesa: X.')
+  assert.equal(textoWhatsApp(null), 'Hola, vengo de hablar con Punto en la web.')
+  assert.equal(
+    textoWhatsApp(null, 'Rubro: yoga. Alcance: 1 sede. Funcionalidades: panel.'),
+    'Hola, vengo de hablar con Punto en la web.\n\nRubro: yoga.\nAlcance: 1 sede.\nFuncionalidades: panel.',
+  )
+})
+
+test('servicio detectado: "turnera esencial" no es Presencia Web Esencial', () => {
+  const de = (texto) => servicioDeConversacion([{ id: 1, role: 'assistant', texto }])?.id
+  assert.equal(de('Es una turnera esencial, el sistema incluye panel.'), 'turnera')
+  assert.equal(de('Para eso, Presencia Web Esencial.'), 'presencia-web-esencial')
+  assert.equal(de('Eso ya no es una turnera, es un sistema a medida.'), 'sistema-a-medida')
+})
+
+test('resumen de la conversación: gana el más reciente', () => {
+  assert.equal(resumenDeConversacion([{ resumen: 'viejo' }, { resumen: 'nuevo' }, {}]), 'nuevo')
+  assert.equal(resumenDeConversacion([{}]), '')
+})
+
+test('respuesta que es solo la etiqueta: se muestra un texto y el botón, no un error', () => {
+  const a = crearAcumulador()
+  a.aplicar({ delta: '[WHATSAPP: Rubro: gimnasio.]' })
+  assert.deepEqual(a.fin(), { texto: 'Dale, te paso con el equipo.', whatsapp: true, resumen: 'Rubro: gimnasio.' })
+  const vacia = crearAcumulador()
+  assert.deepEqual(vacia.fin(), { texto: '', whatsapp: false, resumen: '' })
+})

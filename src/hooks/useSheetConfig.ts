@@ -17,6 +17,10 @@ export interface SheetConfig {
   price_bot_min: string
   price_procesos_min: string
   price_hora_extra: string
+  price_turnera_esencial_min: string
+  price_turnera_esencial_max: string
+  price_turnera_completa_min: string
+  price_turnera_completa_max: string
   price_mant_basico_min: string
   price_mant_basico_max: string
   price_mant_estandar_min: string
