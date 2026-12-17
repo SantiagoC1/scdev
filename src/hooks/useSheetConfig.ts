@@ -10,15 +10,17 @@ export interface SheetConfig {
   instagram_url: string
   email: string
   price_esencial_min: string
-  price_esencial_max: string
+  price_presencia_plan_min: string
   price_landing_min: string
-  price_landing_max: string
   price_corporativo_min: string
-  price_corporativo_max: string
   price_sistema_min: string
-  price_sistema_max: string
-  price_automatizacion_min: string
-  price_automatizacion_max: string
+  price_bot_min: string
+  price_procesos_min: string
+  price_hora_extra: string
+  price_turnera_esencial_min: string
+  price_turnera_esencial_max: string
+  price_turnera_completa_min: string
+  price_turnera_completa_max: string
   price_mant_basico_min: string
   price_mant_basico_max: string
   price_mant_estandar_min: string

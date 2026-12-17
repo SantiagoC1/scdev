@@ -15,8 +15,8 @@ export default function HeroSelector() {
   const rubro = RUBROS[idx]
   const servicio = SERVICIOS.find((s) => s.id === rubro.servicioId)!
   const notaServicio = rubro.nota ? SERVICIOS.find((s) => s.id === rubro.nota!.servicioId) : undefined
-  const keys = PRICE_MAP[servicio.id]
-  const desde = keys ? formatPrice(config[keys.min]) : servicio.precio
+  const clave = PRICE_MAP[servicio.id]
+  const desde = clave ? formatPrice(config[clave]) : servicio.precio
 
   const waLink = buildWALink(
     config.whatsapp_number,

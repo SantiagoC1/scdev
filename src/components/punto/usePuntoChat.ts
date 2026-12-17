@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { EstadoPunto } from './PuntoAvatar'
 import { RESPUESTAS_RAPIDAS, SALUDO_INICIAL, MENSAJE_ERROR, MENSAJE_LIMITE, MENSAJE_RAPIDO } from './respuestasRapidas'
-import { crearFiltroEtiqueta } from './filtroEtiqueta'
+import { crearAcumulador } from './acumulador'
+import type { EventoPunto } from './acumulador'
+import { normalizarTexto } from './formato'
 import type { SheetConfig } from '../../hooks/useSheetConfig'
 
 export interface Mensaje {
@@ -12,6 +14,8 @@ export interface Mensaje {
   error?: boolean
   /** El modelo pidió pasar a WhatsApp (la etiqueta ya se sacó del texto). */
   whatsapp?: boolean
+  /** Resumen de la charla que vino en [WHATSAPP: …]; precarga el mensaje para el equipo. */
+  resumen?: string
 }
 
 const ESPERA_ENTRE_MENSAJES_MS = 3000
@@ -19,7 +23,7 @@ const CIERRE_BOCA_MS = 120
 const PREOCUPADO_MS = 4000
 const ESPERA_PRIMER_FRAGMENTO_MS = 20000 // el servidor puede probar hasta 3 proveedores de 5 s
 const ESPERA_ENTRE_FRAGMENTOS_MS = 15000
-const HISTORIAL_MAX = 8
+const HISTORIAL_MAX = 16
 
 /**
  * Estado del chat de Punto. Los 3 botones rápidos responden con textos fijos (entregados en fragmentos);
@@ -106,16 +110,15 @@ export function usePuntoChat(config: SheetConfig) {
       espera = setTimeout(() => ctl.abort(), ms)
     }
     let id = 0
-    let crudo = ''
-    const filtro = crearFiltroEtiqueta()
-    const mostrar = (texto: string, whatsapp = false) =>
-      setMensajes((m) => m.map((x) => (x.id === id ? { ...x, texto: texto.trimEnd(), whatsapp: whatsapp || x.whatsapp } : x)))
+    const acum = crearAcumulador()
+    const mostrar = (texto: string, whatsapp = false, resumen = '') =>
+      setMensajes((m) => m.map((x) => (x.id === id ? { ...x, texto: texto.trimEnd(), whatsapp: whatsapp || x.whatsapp, resumen: resumen || x.resumen } : x)))
 
     try {
       const r = await fetch('/api/punto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mensajes: historial }),
+        body: JSON.stringify({ mensajes: historial, ofrecido: mensajesRef.current.some((m) => m.whatsapp && !m.error) }),
         signal: ctl.signal,
       })
       if (r.status === 503 && (await r.clone().json().then((j: { error?: string }) => j.error, () => undefined)) === 'desactivado') {
@@ -149,41 +152,36 @@ export function usePuntoChat(config: SheetConfig) {
             terminado = true
             break
           }
-          let ev: { delta?: string; error?: string }
+          let ev: EventoPunto
           try {
             ev = JSON.parse(dato)
           } catch {
             continue
           }
           if (ev.error) throw new Error(ev.error)
-          if (!ev.delta) continue
-          const visible = filtro.push(ev.delta)
+          const cambio = acum.aplicar(ev)
+          if (!cambio) continue
           if (!id) {
             // Primer fragmento: nace la burbuja de Punto y pasa de "pensando" a "hablando".
             id = idSiguiente.current++
             setMensajes((m) => [...m, { id, role: 'assistant', texto: '' }])
             setEstado('hablando')
           }
-          if (visible) {
-            crudo += visible
-            mostrar(crudo, filtro.vista)
-            abrirBoca()
-          } else if (filtro.vista) {
-            mostrar(crudo, true)
-          }
+          mostrar(cambio.texto, cambio.whatsapp, cambio.resumen)
+          if (cambio.visible) abrirBoca()
         }
       }
-      filtro.fin()
-      if (!crudo.trim()) {
+      const final = acum.fin()
+      if (!final.texto.trim()) {
         if (id) setMensajes((m) => m.filter((x) => x.id !== id))
         return preocupar('conexion')
       }
-      mostrar(crudo, filtro.vista)
+      mostrar(final.texto, final.whatsapp, final.resumen)
       programar(() => setEstado('reposo'), CIERRE_BOCA_MS)
     } catch {
       // Cortado (a mitad de respuesta o sin respuesta): se conserva el texto parcial y se muestra el mensaje de error.
-      filtro.fin()
-      if (crudo.trim()) mostrar(crudo, filtro.vista) // lo que llegó se conserva, pero se avisa que quedó cortado
+      const final = acum.fin()
+      if (final.texto.trim()) mostrar(final.texto, final.whatsapp, final.resumen) // lo que llegó se conserva, pero se avisa que quedó cortado
       else if (id) setMensajes((m) => m.filter((x) => x.id !== id))
       preocupar('conexion')
     } finally {
@@ -218,7 +216,7 @@ export function usePuntoChat(config: SheetConfig) {
     const t = texto.trim().slice(0, 500)
     if (!t) return false
     // Historial para el modelo: sin mensajes de error, hasta HISTORIAL_MAX, terminando en el mensaje nuevo.
-    const previo = mensajesRef.current.filter((m) => !m.error && m.texto).map((m) => ({ role: m.role, content: m.texto }))
+    const previo = mensajesRef.current.filter((m) => !m.error && m.texto).map((m) => ({ role: m.role, content: m.role === 'assistant' ? normalizarTexto(m.texto) + (m.whatsapp ? '\n[WHATSAPP]' : '') : m.texto }))
     const historial = [...previo, { role: 'user' as const, content: t }].slice(-HISTORIAL_MAX)
     return enviar(t, () => {
       void consultarIA(historial)

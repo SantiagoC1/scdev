@@ -2,6 +2,8 @@ import { armarConocimiento } from './punto/conocimiento.ts'
 import { obtenerPrecios } from './punto/config.ts'
 import { revisarLimites } from './punto/limite.ts'
 import { origenPermitido } from './punto/origen.ts'
+import { montosVigentes, validarPorFrase } from './punto/montos.ts'
+import { aplicarPolitica, politicaDeOferta } from './punto/oferta.ts'
 import { SYSTEM_PROMPT } from './punto/prompt.ts'
 
 export const config = { path: '/api/punto' }
@@ -17,9 +19,15 @@ export const config = { path: '/api/punto' }
  */
 
 const TIMEOUT_MS = 5000 // por proveedor, hasta el primer fragmento de contenido
-const MAX_MENSAJES = 8
+const MAX_MENSAJES = 16 // alcanza para calificar en 4 o 5 idas y vueltas sin perder el rubro
 const MAX_CARACTERES = 500
-const MAX_BODY_BYTES = 16_000
+const MAX_BODY_BYTES = 64_000 // 16 mensajes, con margen para acentos y escapes del JSON
+
+const ETIQUETA_OFRECIDA = '[WHATSAPP]'
+const AVISO_YA_OFRECIDO = `
+
+ESTADO DE ESTA CONVERSACIÓN
+Ya le ofreciste a esta persona seguir por WhatsApp y tiene el botón en pantalla. No la vuelvas a invitar, ni con otras palabras ("¿avanzamos con el equipo?"), ni pongas la etiqueta. Única excepción: que en su último mensaje pida un presupuesto o hablar con el equipo.`
 
 interface Proveedor {
   nombre: string
@@ -68,7 +76,12 @@ function limpiarHistorial(mensajes: unknown): MensajeIA[] {
   return mensajes
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-MAX_MENSAJES)
-    .map((m) => ({ role: m.role as 'user' | 'assistant', content: (m.content as string).slice(0, MAX_CARACTERES) }))
+    .map((m) => {
+      const texto = m.content as string
+      // La marca va al final: se conserva aunque el texto se recorte.
+      const marca = m.role === 'assistant' && texto.endsWith(ETIQUETA_OFRECIDA) ? `\n${ETIQUETA_OFRECIDA}` : ''
+      return { role: m.role as 'user' | 'assistant', content: texto.slice(0, MAX_CARACTERES) + marca }
+    })
 }
 
 /**
@@ -122,7 +135,7 @@ async function intentar(
       body: JSON.stringify({
         model: p.model,
         messages: mensajes,
-        max_tokens: 300,
+        max_tokens: 400, // la etiqueta [WHATSAPP: resumen] se escribe al final y no debe quedar cortada
         temperature: 0.6,
         stream: !p.sinStream,
         ...(p.effort ? { reasoning_effort: p.effort } : {}),
@@ -167,6 +180,8 @@ async function intentar(
 const json = (cuerpo: unknown, status: number) => Response.json(cuerpo, { status, headers: { 'Cache-Control': 'no-store' } })
 
 /** Interruptor: PUNTO_ACTIVO=false apaga a Punto sin tocar código (cualquier otro valor, o sin definir, lo deja activo). */
+/** Defensa de precios: solo PUNTO_VALIDAR_MONTOS=false la apaga (para medir latencia). */
+const validarMontos = () => (process.env.PUNTO_VALIDAR_MONTOS ?? '').trim().toLowerCase() !== 'false'
 const puntoActivo = () => (process.env.PUNTO_ACTIVO ?? '').trim().toLowerCase() !== 'false'
 
 export default async function handler(req: Request, context?: { ip?: string }): Promise<Response> {
@@ -177,7 +192,7 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   if (!puntoActivo()) return json({ error: 'desactivado' }, 503)
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return json({ error: 'demasiado_largo' }, 413)
 
-  let cuerpo: { mensajes?: unknown }
+  let cuerpo: { mensajes?: unknown; ofrecido?: unknown }
   try {
     cuerpo = await req.json()
   } catch {
@@ -191,7 +206,14 @@ export default async function handler(req: Request, context?: { ip?: string }): 
   if (limite === 'intervalo') return Response.json({ error: limite }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '3' } })
   if (limite !== 'ok') return json({ error: limite }, 429) // 'limite' (tope de esa IP) o 'tope' (tope global del día)
 
-  const mensajes = [{ role: 'system', content: SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(await obtenerPrecios())) }, ...historial]
+  const precios = await obtenerPrecios()
+  const validos = montosVigentes(precios)
+  // El cliente deja la etiqueta en las respuestas que mostraron el botón: así se sabe si el pase ya se ofreció. Al modelo no le llega.
+  const politica = politicaDeOferta(historial, cuerpo?.ofrecido === true)
+  const yaOfrecio = politica.modo === 'ya_ofrecido'
+  const charla = historial.map((m) => (m.role === 'assistant' ? { ...m, content: m.content.replaceAll(ETIQUETA_OFRECIDA, '').trim() } : m))
+  const sistema = SYSTEM_PROMPT.replace('{{conocimiento}}', armarConocimiento(precios)) + (yaOfrecio ? AVISO_YA_OFRECIDO : '')
+  const mensajes = [{ role: 'system', content: sistema }, ...charla]
 
   for (const p of proveedores()) {
     const r = await intentar(p, mensajes, req.signal)
@@ -203,8 +225,23 @@ export default async function handler(req: Request, context?: { ip?: string }): 
     const stream = new ReadableStream<Uint8Array>({
       async start(ctrl) {
         try {
-          ctrl.enqueue(evento({ delta: r.primero }))
-          for await (const d of r.resto) ctrl.enqueue(evento({ delta: d }))
+          const crudo = (async function* () {
+            yield r.primero
+            yield* r.resto
+          })()
+          // Defensa de precios: ningún monto fuera de la lista vigente llega al chat (ver punto/montos.ts).
+          // PUNTO_VALIDAR_MONTOS=false la apaga solo para medir la latencia; en producción queda siempre activa.
+          const validada = validarMontos() ? validarPorFrase(crudo, validos) : (async function* () { for await (const d of crudo) yield { delta: d } })()
+          // Si en este turno no corresponde ofrecer WhatsApp, salen la etiqueta y la pregunta de cierre (ver punto/oferta.ts).
+          const fuente = aplicarPolitica(validada, politica)
+          for await (const ev of fuente) {
+            ctrl.enqueue(evento(ev))
+            if ('reemplazar' in ev) {
+              console.warn('[punto] respuesta con un monto fuera de la lista: reemplazada') // sin el contenido ni la IP
+              void r.resto.return(undefined)
+              break
+            }
+          }
         } catch {
           ctrl.enqueue(evento({ error: 'stream' })) // cortado a mitad: el cliente decide qué mostrar
         }

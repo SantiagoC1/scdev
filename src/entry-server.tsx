@@ -5,6 +5,10 @@ import { CONFIG_FALLBACK } from './hooks/useSheetConfig'
 import type { SheetConfig } from './hooks/useSheetConfig'
 
 export { CONFIG_FALLBACK }
+// Datos que usa el prerender para generar llms.txt con los mismos precios que el sitio.
+export { SERVICIOS } from './data/servicios'
+export { PRICE_MAP, PLAN_MAP } from './data/precios'
+export { formatPrice } from './hooks/useSheetConfig'
 
 /** Rutas que se prerenderizan. */
 export const RUTAS = RUTAS_VALIDAS

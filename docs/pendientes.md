@@ -31,10 +31,10 @@ Datos en `src/data/portfolio.ts` (carrusel) y `src/data/clientes.ts` (franja "Co
 Hechos de la sección 4 de `docs/punto/punto-asistente-web.md` que **no** van al prompt de Punto hasta que se confirmen. Mientras tanto Punto dice "las condiciones de pago y de hosting las confirma el equipo" y manda a WhatsApp:
 
 - TODO(santi): "el hosting va incluido en el valor del proyecto" (hoy el sitio dice que el dominio es costo aparte).
-- TODO(santi): "se arranca con 50% de anticipo y el resto a la entrega" (ya figura en Cómo trabajamos y en el FAQ de pago, pero no estaba escrito en ningún texto previo del repo).
+- Confirmado el 2026-12-16: "50% para arrancar y 50% al entregar". Punto lo dice igual que el sitio (`src/data/condiciones.ts`).
 - TODO(santi): "los presupuestos tienen validez de 30 días".
-- TODO(santi): "SCdev no gestiona redes sociales de clientes".
-- Servicios que el documento lista y el sitio no muestra (no se incluyen en Punto): "Bot de WhatsApp $500.000" y "Diagnóstico digital $150.000".
+- Confirmado el 2026-12-16: SCdev no gestiona redes sociales (se derivan a Balance Agency). Los logos se coordinan con un diseñador y se cotizan aparte.
+- Servicios que el documento lista y el sitio no muestra (no se incluyen en Punto): "Bot de WhatsApp $500.000".
 
 ### Modelos de `/api/punto` (verificados el 2026-11-04)
 
@@ -69,6 +69,15 @@ TODO(santi): URL del Perfil de Empresa ("SCdev|Desarrollo Web Profesional") para
 
 - "50% para arrancar y 50% al entregar" (Cómo trabajamos y preguntas frecuentes): no estaba escrito en ninguna FAQ del repo.
 - "¿Trabajan con clientes de todo el país?": respuesta nueva, basada en lo que ya dice el sitio.
+
+## Precios nuevos: confirmar y cargar en el Sheet
+
+- Orden: primero se actualiza el Sheet, después se despliega (el prerender lee el Sheet al construir).
+- Claves nuevas: `price_bot_min` (500000), `price_procesos_min` (300000), `price_presencia_plan_min` (30000), `price_hora_extra` (25000). Dejaron de usarse: `price_automatizacion_min/max` y todos los `price_*_max` de servicios (los planes de mantenimiento conservan min y max).
+- Plan Presencia confirmado: $30.000 por mes, solo para sitios Presencia Web Esencial (hosting y SSL, soporte por WhatsApp y 30 minutos de cambios por mes). Está en la página de Presencia, en Punto y en `llms.txt`; no va en la tabla de mantenimiento. Sigue pendiente confirmar si el hosting va incluido en el precio de un proyecto (Punto sigue derivando esa pregunta al equipo).
+- TODO(santi) en `src/data/servicios.ts`: plazo de Automatización de procesos (hoy dice "se define al relevar el proceso").
+
+- TODO(santi): cargar en el Sheet `price_turnera_esencial_min` (600000), `price_turnera_esencial_max` (800000), `price_turnera_completa_min` (900000) y `price_turnera_completa_max` (1300000). Hasta entonces Punto usa el respaldo, con los mismos valores.
 
 ## Valor del Sheet
 

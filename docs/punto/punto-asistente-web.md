@@ -81,7 +81,6 @@ Lo que sigue va dentro de las instrucciones del modelo. Solo información públi
 | Bot de WhatsApp | $500.000 | 1 a 2 semanas |
 | Automatización de procesos (planillas, reportes, integraciones) | $300.000 | 1 a 3 semanas |
 | Mantenimiento mensual | Básico desde $80.000/mes, Estándar desde $180.000/mes | Mensual |
-| Diagnóstico digital para PyMEs | $150.000 | 3 a 5 días |
 
 Siempre aclarar que son precios de referencia y que el valor final depende de lo que necesite cada negocio.
 

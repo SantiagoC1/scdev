@@ -120,8 +120,8 @@ Sin clave o sin modelo, un proveedor se saltea. Los ids de modelo se verificaron
 - Cargar más pacientes de ejemplo en el sistema de Florencia y volver a capturar `flor-captura.webp`.
 
 **Punto**
-- Confirmar antes de que entren al conocimiento: hosting incluido, 50% de anticipo, validez de 30 días del presupuesto, "SCdev no gestiona redes sociales".
-- Servicios que el documento lista y el sitio no muestra: "Bot de WhatsApp $500.000" y "Diagnóstico digital $150.000".
+- Confirmar antes de que entren al conocimiento: hosting incluido en el precio de un proyecto (el hosting del Plan Presencia, $30.000 por mes, ya está confirmado y Punto lo explica), 50% de anticipo, validez de 30 días del presupuesto, "SCdev no gestiona redes sociales".
+- Servicios que el documento lista y el sitio no muestra: "Bot de WhatsApp $500.000".
 - El prompt a veces pide nombre y teléfono aunque Punto no puede pasar esos datos al equipo.
 - Verificar en el Deploy Preview la ráfaga simultánea y el origen (checklist de arriba).
 
